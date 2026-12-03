@@ -133,3 +133,30 @@ test('Mit Laufzeit-Liste nur vorhandene Skills zeigen', async ($, on) => {
   expect(await ui.find({ key: 's:loop' })).toBeDefined()
   await ui.unmount()
 })
+
+test('Eigene Datei unter ~/.claude/skill-liste hat Vorrang, sonst die Vorlage', async ($, on) => {
+  on('command.register', () => ({ value: { command: 'skills-liste' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  let eigene: string | undefined = JSON.stringify({ 'Eigenes Thema': { 'skill-x': 'Meine Erklärung.' } })
+  on('fs.read', (_, e) => {
+    if (e.path.endsWith('/.claude/skill-liste/skills.json')) {
+      if (eigene === undefined) throw new Error('ENOENT')
+      return { value: eigene }
+    }
+    if (e.path.endsWith('skills.json')) return { value: JSON.stringify({ Vorlage: { 'skill-x': 'Aus der Vorlage.' } }) }
+    throw new Error('ENOENT')
+  })
+  on('fs.list', () => ({ value: [] }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  let ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ key: 'g:Eigenes Thema' })).toBeDefined()
+  expect(await ui.find({ key: 'g:Vorlage' })).toBeUndefined()
+  await ui.unmount()
+
+  eigene = undefined // ohne eigene Datei: Vorlage
+  await $.command.run({ command: 'skills-liste', args: '' })
+  ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ key: 'g:Vorlage' })).toBeDefined()
+  await ui.unmount()
+})
