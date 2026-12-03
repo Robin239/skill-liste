@@ -1,0 +1,13 @@
+{
+  "name": "skill-liste",
+  "owner": {
+    "name": "Robin239"
+  },
+  "plugins": [
+    {
+      "name": "skill-liste",
+      "source": "./",
+      "description": "Leiste mit allen installierten Skills: suchen, antippen, Kombination prüfen"
+    }
+  ]
+}
